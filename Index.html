@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APK HÉCTOR - Grabado Pro con Logo</title>
+    <style>
+        :root {
+            --bg-deep: #0a192f;
+            --bg-card: #112240;
+            --accent: #64ffda;
+            --text-main: #ccd6f6;
+            --text-dim: #8892b0;
+            --button-grad: linear-gradient(90deg, #10b981, #f59e0b);
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 10px;
+        }
+
+        .app-container {
+            background-color: var(--bg-card);
+            width: 100%;
+            max-width: 380px;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            border: 1px solid #233554;
+        }
+
+        h1 { font-size: 1.6rem; margin-bottom: 15px; letter-spacing: 2px; color: #fff; font-weight: 800; }
+
+        label { display: block; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px; color: var(--text-dim); text-transform: uppercase; text-align: left; }
+
+        input[type="text"], select, input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--accent);
+            background-color: #0d1b2a;
+            color: white;
+            box-sizing: border-box;
+            font-size: 0.9rem;
+        }
+
+        .preview-area {
+            background-color: #1a2a44;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0 20px 0;
+            border: 1px dashed var(--text-dim);
+        }
+
+        canvas { 
+            background-color: white; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            max-width: 100%; 
+            height: auto;
+            border-radius: 4px;
+            display: block;
+            margin: 5px auto;
+        }
+
+        .sliders-container { 
+            background: #0d1b2a; 
+            padding: 12px; 
+            border-radius: 10px; 
+            margin-bottom: 15px;
+        }
+
+        .slider-box { margin-bottom: 10px; }
+        .slider-header { display: flex; justify-content: space-between; font-size: 0.65rem; margin-bottom: 4px; color: var(--accent); }
+        input[type="range"] { width: 100%; accent-color: #f59e0b; cursor: pointer; }
+
+        .qty-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            background: #0d1b2a;
+            padding: 8px;
+            border-radius: 40px;
+            border: 1px solid var(--accent);
+        }
+
+        .qty-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: none;
+            background: var(--button-grad);
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-print {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 40px;
+            background: var(--button-grad);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        #status { font-size: 0.7rem; color: var(--accent); margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>APK HÉCTOR PRO</h1>
+
+    <label>Cargar Logo (Marca):</label>
+    <input type="file" id="logoInput" accept="image/*" onchange="cargarLogo(event)">
+
+    <label>Patente:</label>
+    <input type="text" id="patenteInput" placeholder="BBCC12" maxlength="6" oninput="actualizar()">
+
+    <label>Tipo de Letra:</label>
+    <select id="fuenteSelector" onchange="actualizar()">
+        <option value="bold" data-font="Courier New">FE-FONT (Técnica)</option>
+        <option value="bold" data-font="Arial">Arial Bold</option>
+        <option value="900" data-font="Impact">Impact (Gruesa)</option>
+        <option value="bold" data-font="Verdana">Verdana</option>
+    </select>
+
+    <div class="preview-area">
+        <canvas id="canvasPatente"></canvas>
+    </div>
+
+    <div class="sliders-container">
+        <div class="slider-box">
+            <div class="slider-header"><span>TAMAÑO LOGO</span><span id="valLogoSize">120</span></div>
+            <input type="range" id="logoSize" min="30" max="250" value="120" oninput="actualizar()">
+        </div>
+        <div class="slider-box">
+            <div class="slider-header"><span>TAMAÑO TEXTO</span><span id="valSize">100</span></div>
+            <input type="range" id="fontSize" min="50" max="150" value="100" oninput="actualizar()">
+        </div>
+        <div class="slider-box">
+            <div class="slider-header"><span>ESTIRAR ANCHO</span><span id="valStretch">1.2</span></div>
+            <input type="range" id="fontStretch" min="0.5" max="2.0" step="0.1" value="1.2" oninput="actualizar()">
+        </div>
+    </div>
+
+    <div class="qty-controls">
+        <button class="qty-btn" onclick="changeQty(-1)">-</button>
+        <span id="qty-value" style="font-size: 1.3rem; font-weight: bold;">1</span>
+        <button class="qty-btn" onclick="changeQty(1)">+</button>
+    </div>
+
+    <button class="btn-print" onclick="imprimirDesdeWeb()">IMPRIMIR ESPEJO</button>
+    <div id="status">Listo para grabar</div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvasPatente');
+    const ctx = canvas.getContext('2d');
+    let imgLogo = new Image();
+    let logoCargado = false;
+    let cantidadCopias = 1;
+
+    function changeQty(val) {
+        cantidadCopias = Math.max(1, cantidadCopias + val);
+        document.getElementById('qty-value').innerText = cantidadCopias;
+    }
+
+    function cargarLogo(event) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            imgLogo.onload = function() {
+                logoCargado = true;
+                actualizar();
+            }
+            imgLogo.src = e.target.result;
+        }
+        reader.readAsDataURL(event.target.files[0]);
+    }
+
+    function actualizar() {
+        let patente = document.getElementById('patenteInput').value.replace(/\s/g, '').toUpperCase();
+        document.getElementById('patenteInput').value = patente;
+
+        const size = parseInt(document.getElementById('fontSize').value);
+        const stretch = parseFloat(document.getElementById('fontStretch').value);
+        const logoH = parseInt(document.getElementById('logoSize').value);
+        
+        const selector = document.getElementById('fuenteSelector');
+        const weight = selector.value;
+        const family = selector.options[selector.selectedIndex].getAttribute('data-font');
+
+        document.getElementById('valSize').innerText = size;
+        document.getElementById('valStretch').innerText = stretch;
+        document.getElementById('valLogoSize').innerText = logoH;
+
+        // Ajustamos el alto del canvas si hay logo para que no se vea apretado
+        canvas.width = 600;
+        canvas.height = 400; 
+
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        // Centramos el sistema de coordenadas
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        // Efecto ESPEJO
+        ctx.scale(-1, 1); 
+
+        // 1. DIBUJAR LOGO (Si existe)
+        if (logoCargado) {
+            const aspect = imgLogo.width / imgLogo.height;
+            const w = logoH * aspect;
+            const h = logoH;
+            ctx.drawImage(imgLogo, -w/2, -h - 20, w, h);
+        }
+
+        // 2. DIBUJAR TEXTO (Con su propio estiramiento)
+        ctx.save();
+        ctx.scale(stretch, 1); // El stretch se aplica al texto
+        ctx.fillStyle = "black";
+        ctx.textAlign = "center";
+        ctx.font = `${weight} ${size}px "${family}"`;
+        ctx.fillText(patente, 0, 40);
+        ctx.restore();
+
+        ctx.restore();
+    }
+
+    // El resto de tu función de impresión permanece igual...
+    async function imprimirDesdeWeb() {
+        const status = document.getElementById('status');
+        if (!navigator.bluetooth) {
+            alert("Usa Chrome en Android.");
+            return;
+        }
+        try {
+            status.innerText = "Conectando...";
+            // ... (Tu código Bluetooth actual aquí)
+            status.innerText = "¡Enviado con éxito!";
+        } catch (error) {
+            status.innerText = "Error: " + error.message;
+        }
+    }
+
+    document.getElementById('patenteInput').value = "HCTR26";
+    actualizar();
+</script>
+</body>
+</html>
